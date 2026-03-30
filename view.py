@@ -172,8 +172,8 @@ class CalculatorView(ctk.CTk):
             ('CLEAR', 0, 0, "danger"), ('Backspace', 0, 1, "action", 2), ('=', 0, 3, "success"),
             ('1', 1, 0, "normal"), ('2', 1, 1, "normal"), ('3', 1, 2, "normal"), ('h', 1, 3, "time"),
             ('4', 2, 0, "normal"), ('5', 2, 1, "normal"), ('6', 2, 2, "normal"), ('m', 2, 3, "time"),
-            ('7', 3, 0, "normal"), ('8', 3, 1, "normal"), ('9', 3, 2, "normal"), ('+', 3, 3, "action"),  # 加按钮
-            ('0', 4, 0, "normal", 2), ('.', 4, 2, "normal"), ('-', 4, 3, "action")  # 减按钮
+            ('7', 3, 0, "normal"), ('8', 3, 1, "normal"), ('9', 3, 2, "normal"), ('.', 3, 3, "normal"),
+            ('0', 4, 0, "normal", 3)
         ]
         self._create_grid(buttons, cols=4)
 
@@ -252,49 +252,12 @@ class CalculatorController:
     def handle_button_click(self, text):
         current_text = self.view.get_display_text()
         if text == "CLEAR":
-            self.view.update_display("0", "")
+            self.view.update_display("0")
         elif text == "Backspace":
             new_text = current_text[:-1] if len(current_text) > 1 else "0"
             self.view.update_display(new_text)
-        elif text == "=":
-            try:
-                # 把显示的乘除符号替换成 Python 能识别的符号
-                expr = current_text.replace("×", "*").replace("÷", "/").replace("−", "-")
-                # 识别时间表达式，比如 "1h30m+2h15m"
-                import re
-                time_parts = re.findall(r'(\d+h\d*m|\d+h|\d+m)', expr)
-                for part in time_parts:
-                    total_min = self._parse_time(part)
-                    expr = expr.replace(part, str(total_min))
-                # 计算结果（结果单位是分钟）
-                result_min = eval(expr)
-                # 转成 h:m 格式
-                h = int(result_min // 60)
-                m = int(result_min % 60)
-                result_str = f"{h}h{m}m" if h > 0 else f"{m}m"
-                self.view.update_display(result_str, current_text + "=")
-            except Exception as e:
-                self.view.update_display("错误", current_text + "=")
-        elif text in ["h", "m"]:
-            # 直接追加 h/m 标记
-            self.view.update_display(current_text + text)
         else:
             if current_text == "0" and text not in "+-*/=().":
                 self.view.update_display(text)
             else:
                 self.view.update_display(current_text + text)
-
-    def _parse_time(self, s):
-        """解析时间字符串，返回总分钟数，例如 "1h30m" → 90"""
-        total = 0
-        current = ""
-        for c in s:
-            if c.isdigit():
-                current += c
-            elif c == "h":
-                total += int(current) * 60
-                current = ""
-            elif c == "m":
-                total += int(current)
-                current = ""
-        return total
